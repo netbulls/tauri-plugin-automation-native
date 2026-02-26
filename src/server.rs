@@ -11,6 +11,7 @@ use crate::screenshot::take_screenshot;
 use crate::types::*;
 
 const EVAL_TIMEOUT: Duration = Duration::from_secs(10);
+const DOCS: &str = include_str!("docs.md");
 
 /// Main HTTP server loop. Runs on a dedicated std::thread.
 ///
@@ -101,9 +102,23 @@ pub fn serve_loop<R: Runtime>(
             ("GET", "/window") => handle_window_info(window),
             ("POST", "/window/show") => handle_window_show(window),
             ("POST", "/window/focus") => handle_window_focus(window),
+
+            // ── Documentation ────────────────────────────────────
+            ("GET", "/docs") => {
+                let resp = tiny_http::Response::from_string(DOCS)
+                    .with_header(
+                        "Content-Type: text/markdown; charset=utf-8"
+                            .parse::<tiny_http::Header>()
+                            .unwrap(),
+                    );
+                let _ = request.respond(resp);
+                continue;
+            }
+
             _ => {
                 let resp = tiny_http::Response::from_string(
                     "tauri-plugin-automation-native\n\n\
+                     GET  /docs     full API documentation\n\n\
                      JS interactions (no focus needed):\n\
                      POST /js/click      {selector}               JS element.click()\n\
                      POST /js/type       {selector,text}           React-safe input typing\n\
